@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+{% block title %}Dataset &amp; Travel Graph — RouteCraft{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Upload/Export Actions -->
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Attraction &amp; Travel Graph Manager</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Edit attraction windows, upload CSV/JSON datasets, or inspect pairwise transit weights in SQLite.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a href="/api/dataset/export?format=json"
+        class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-xs font-semibold text-slate-700 transition">
+        Export JSON
+      </a>
+      <a href="/api/dataset/export?format=csv"
+        class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-xs font-semibold text-slate-700 transition">
+        Export CSV
+      </a>
+      <button type="button" onclick="loadCleanPreset()"
+        class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+        Reset Sample City
+      </button>
+    </div>
+  </div>
+
+  <!-- Drag & Drop CSV/JSON Upload + Add Attraction -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Upload Zone -->
+    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Upload CSV / JSON Dataset</h2>
+        <select id="upload-mode" class="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-slate-50">
+          <option value="replace">Replace current</option>
+          <option value="append">Append rows</option>
+        </select>
+      </div>
+
+      <label id="drop-zone" for="dataset-file-input"
+        class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl p-6 text-center cursor-pointer bg-slate-50/50 transition">
+        <svg class="w-8 h-8 text-indigo-500 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <span class="text-xs font-semibold text-slate-700">Drag &amp; drop `.json` or `.csv` here, or click to browse</span>
+        <span class="text-[11px] text-slate-400 mt-1">Columns: name, open_time, close_time, visit_duration_mins, priority, zone, lat, lng</span>
+        <input id="dataset-file-input" type="file" accept=".json,.csv" class="hidden" />
+      </label>
+    </div>
+
+    <!-- Quick Add Attraction Form -->
+    <form id="add-attraction-form" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Add Attraction Record</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="col-span-2">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Name</label>
+          <input type="text" name="name" required placeholder="e.g. Sankey Tank"
+            class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Open</label>
+          <input type="time" name="open_time" value="09:00" required
+            class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Close</label>
+          <input type="time" name="close_time" value="17:00" required
+            class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Duration (m)</label>
+          <input type="number" name="visit_duration_mins" value="60" min="5" required
+            class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Priority (1–5)</label>
+          <input type="number" name="priority" value="4" min="1" max="5" required
+            class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Zone</label>
+          <input type="text" name="zone" value="City Center"
+            class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit"
+            class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+            + Add Stop
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+        <div>
+          <input type="number" step="any" name="lat" placeholder="Lat (optional)"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+        <div>
+          <input type="number" step="any" name="lng" placeholder="Lng (optional)"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" />
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Live Editable Attractions Table -->
+  <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Attractions Table ({{ attractions|length }})</h2>
+        <p class="text-xs text-slate-500">Edit values inline and click Save. Duplicate names are intentionally allowed here so the solver can audit them.</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <th class="py-2 pr-3">Name</th>
+            <th class="py-2 px-2">Open</th>
+            <th class="py-2 px-2">Close</th>
+            <th class="py-2 px-2">Dur (m)</th>
+            <th class="py-2 px-2">Prio</th>
+            <th class="py-2 px-2">Zone</th>
+            <th class="py-2 px-2">Lat / Lng</th>
+            <th class="py-2 pl-2 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          {% for attr in attractions %}
+          <tr data-id="{{ attr.id }}" class="hover:bg-slate-50/70">
+            <td class="py-2 pr-2">
+              <input type="text" data-field="name" value="{{ attr.name }}"
+                class="w-44 px-2 py-1 rounded border border-slate-200 font-semibold text-slate-900" />
+            </td>
+            <td class="py-2 px-1">
+              <input type="time" data-field="open_time" value="{{ attr.open_time }}"
+                class="px-1.5 py-1 rounded border border-slate-200 font-mono" />
+            </td>
+            <td class="py-2 px-1">
+              <input type="time" data-field="close_time" value="{{ attr.close_time }}"
+                class="px-1.5 py-1 rounded border border-slate-200 font-mono" />
+            </td>
+            <td class="py-2 px-1">
+              <input type="number" data-field="visit_duration_mins" value="{{ attr.visit_duration_mins }}" min="5"
+                class="w-16 px-2 py-1 rounded border border-slate-200 font-mono" />
+            </td>
+            <td class="py-2 px-1">
+              <input type="number" data-field="priority" value="{{ attr.priority }}" min="1" max="5"
+                class="w-12 px-2 py-1 rounded border border-slate-200 font-mono" />
+            </td>
+            <td class="py-2 px-1">
+              <input type="text" data-field="zone" value="{{ attr.zone }}"
+                class="w-24 px-2 py-1 rounded border border-slate-200" />
+            </td>
+            <td class="py-2 px-1 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {% if attr.lat is not none and attr.lng is not none %}
+                {{ "%.4f"|format(attr.lat) }}, {{ "%.4f"|format(attr.lng) }}
+              {% else %}
+                <span class="text-rose-500 font-semibold">None</span>
+              {% endif %}
+            </td>
+            <td class="py-2 pl-2 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="saveAttraction({{ attr.id }})"
+                class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold cursor-pointer">
+                Save
+              </button>
+              <button type="button" onclick="deleteAttraction({{ attr.id }})"
+                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer">
+                Del
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Travel Time Matrix & Edge Manager -->
+  <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Travel Time Matrix &amp; Graph Inspector</h2>
+        <p class="text-xs text-slate-500">
+          Explicit DB edges in <span class="text-indigo-700 font-semibold">indigo</span>, Haversine distance estimates prefixed with <span class="font-mono">~</span>, and missing/unreachable paths in <span class="text-rose-600 font-semibold">red</span>.
+          {% if matrix.unreachable_count > 0 %}
+            <span class="ml-1 px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-mono font-semibold">{{ matrix.unreachable_count }} unreachable pairs</span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <!-- Add / Update Travel Edge -->
+    <form id="add-edge-form" class="flex flex-wrap items-end gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">From Location</label>
+        <select name="from_location" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          {% for name in node_names %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Location</label>
+        <select name="to_location" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          {% for name in node_names %}
+          <option value="{{ name }}" {% if loop.index == 2 %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Travel (mins)</label>
+        <input type="number" name="travel_mins" value="12" min="1" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono" />
+      </div>
+      <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+        Save Edge
+      </button>
+    </form>
+
+    <!-- Matrix Table -->
+    <div class="overflow-x-auto">
+      <table class="text-[11px] font-mono border-collapse">
+        <thead>
+          <tr>
+            <th class="p-2 text-left text-slate-500 border-b border-slate-200 sticky left-0 bg-white">From \ To</th>
+            {% for col in matrix.nodes %}
+            <th class="p-2 text-center text-slate-600 border-b border-slate-200 max-w-[90px] truncate" title="{{ col }}">
+              {{ col[:12] }}{% if col|length > 12 %}…{% endif %}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in matrix.rows %}
+          <tr class="border-b border-slate-100">
+            <td class="p-2 font-sans font-semibold text-slate-800 whitespace-nowrap sticky left-0 bg-white border-r border-slate-100">{{ row.from }}</td>
+            {% for cell in row.cells %}
+            <td class="p-2 text-center border-r border-slate-50
+              {% if cell.source == 'self' %}bg-slate-100 text-slate-400
+              {% elif cell.source == 'explicit' %}bg-indigo-50/70 text-indigo-700 font-bold
+              {% elif cell.source == 'haversine' %}text-slate-500
+              {% else %}bg-rose-50 text-rose-600 font-bold{% endif %}">
+              {% if cell.source == 'self' %}—
+              {% elif cell.source == 'explicit' %}{{ cell.mins }}m
+              {% elif cell.source == 'haversine' %}~{{ cell.mins }}m
+              {% else %}✕{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function saveAttraction(id) {
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    const payload = {};
+    row.querySelectorAll("[data-field]").forEach((el) => {
+      payload[el.dataset.field] = el.value;
+    });
+    const resp = await fetch(`/api/attractions/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      showToast("Saved attraction changes", "success");
+    } else {
+      showToast(data.error || "Update failed", "error");
+    }
+  }
+
+  async function deleteAttraction(id) {
+    const resp = await fetch(`/api/attractions/${id}`, { method: "DELETE" });
+    const data = await resp.json();
+    if (data.ok) {
+      window.location.reload();
+    } else {
+      showToast("Delete failed", "error");
+    }
+  }
+
+  document.getElementById("add-attraction-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = Object.fromEntries(fd.entries());
+    const resp = await fetch("/api/attractions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      window.location.reload();
+    } else {
+      showToast(data.error || "Failed to add attraction", "error");
+    }
+  });
+
+  document.getElementById("add-edge-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = Object.fromEntries(fd.entries());
+    const resp = await fetch("/api/edges", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      window.location.reload();
+    } else {
+      showToast(data.error || "Failed to save edge", "error");
+    }
+  });
+
+  async function uploadDatasetFile(file) {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("mode", document.getElementById("upload-mode").value);
+    const resp = await fetch("/api/dataset/upload", { method: "POST", body: fd });
+    const data = await resp.json();
+    if (data.ok) {
+      showToast(`Imported ${data.added_attractions} attractions`, "success");
+      setTimeout(() => window.location.reload(), 500);
+    } else {
+      showToast(data.error || "Upload failed", "error");
+    }
+  }
+
+  const fileInput = document.getElementById("dataset-file-input");
+  const dropZone = document.getElementById("drop-zone");
+
+  fileInput.addEventListener("change", (e) => uploadDatasetFile(e.target.files[0]));
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("border-indigo-500", "bg-indigo-50/40");
+  });
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("border-indigo-500", "bg-indigo-50/40");
+  });
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("border-indigo-500", "bg-indigo-50/40");
+    if (e.dataTransfer.files.length) uploadDatasetFile(e.dataTransfer.files[0]);
+  });
+
+  async function loadCleanPreset() {
+    const resp = await fetch("/api/preset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preset: "standard" }),
+    });
+    if ((await resp.json()).ok) window.location.reload();
+  }
+</script>
+{% endblock %}
