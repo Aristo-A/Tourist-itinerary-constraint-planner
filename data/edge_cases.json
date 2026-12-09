@@ -1,0 +1,122 @@
+{
+  "dataset_name": "Bengaluru Edge-Case Trap Pack",
+  "description": "Tests duplicate detection, already-closed windows, insufficient visit time, day limit overflow, and unreachable nodes in Bangalore.",
+  "hubs": [
+    {
+      "name": "Majestic Central Bus & Metro Hub",
+      "zone": "Majestic",
+      "lat": 12.9767,
+      "lng": 77.5713
+    },
+    {
+      "name": "MG Road Metro Station",
+      "zone": "Central CBD",
+      "lat": 12.9756,
+      "lng": 77.6066
+    }
+  ],
+  "attractions": [
+    {
+      "name": "KR Market Morning Flower Bazaar",
+      "open_time": "06:00",
+      "close_time": "08:45",
+      "visit_duration_mins": 45,
+      "priority": 4,
+      "zone": "KR Market",
+      "lat": 12.9636,
+      "lng": 77.5767
+    },
+    {
+      "name": "Central Silk Archive Vault",
+      "open_time": "12:15",
+      "close_time": "13:30",
+      "visit_duration_mins": 95,
+      "priority": 3,
+      "zone": "Gandhi Nagar",
+      "lat": 12.9795,
+      "lng": 77.5772
+    },
+    {
+      "name": "Lalbagh Botanical Garden",
+      "open_time": "09:00",
+      "close_time": "17:30",
+      "visit_duration_mins": 60,
+      "priority": 5,
+      "zone": "Lalbagh",
+      "lat": 12.9507,
+      "lng": 77.5848
+    },
+    {
+      "name": "  lalbagh botanical garden ",
+      "open_time": "09:00",
+      "close_time": "17:30",
+      "visit_duration_mins": 60,
+      "priority": 5,
+      "zone": "Lalbagh",
+      "lat": 12.9507,
+      "lng": 77.5848
+    },
+    {
+      "name": "Cubbon Park & State Library",
+      "open_time": "08:30",
+      "close_time": "19:00",
+      "visit_duration_mins": 35,
+      "priority": 4,
+      "zone": "Central CBD",
+      "lat": 12.9764,
+      "lng": 77.5929
+    },
+    {
+      "name": "Bangalore Palace",
+      "open_time": "09:00",
+      "close_time": "18:00",
+      "visit_duration_mins": 80,
+      "priority": 5,
+      "zone": "Vasanth Nagar",
+      "lat": 12.9988,
+      "lng": 77.5921
+    },
+    {
+      "name": "Bannerghatta Safari Camp",
+      "open_time": "12:00",
+      "close_time": "20:00",
+      "visit_duration_mins": 95,
+      "priority": 4,
+      "zone": "Bannerghatta",
+      "lat": 12.8009,
+      "lng": 77.5775
+    },
+    {
+      "name": "Nandi Hills Sunrise Viewpoint",
+      "open_time": "09:30",
+      "close_time": "17:30",
+      "visit_duration_mins": 140,
+      "priority": 5,
+      "zone": "Chikkaballapur",
+      "lat": 13.3702,
+      "lng": 77.6835
+    },
+    {
+      "name": "Unmapped Island Sanctuary",
+      "open_time": "09:00",
+      "close_time": "18:00",
+      "visit_duration_mins": 60,
+      "priority": 3,
+      "zone": "Outskirts",
+      "lat": null,
+      "lng": null
+    }
+  ],
+  "travel_edges": [
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "KR Market Morning Flower Bazaar", "travel_mins": 10},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Central Silk Archive Vault", "travel_mins": 6},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Lalbagh Botanical Garden", "travel_mins": 16},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Cubbon Park & State Library", "travel_mins": 11},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Bangalore Palace", "travel_mins": 20},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Bannerghatta Safari Camp", "travel_mins": 45},
+    {"from_location": "Majestic Central Bus & Metro Hub", "to_location": "Nandi Hills Sunrise Viewpoint", "travel_mins": 75},
+    {"from_location": "Cubbon Park & State Library", "to_location": "Lalbagh Botanical Garden", "travel_mins": 14},
+    {"from_location": "Lalbagh Botanical Garden", "to_location": "Bangalore Palace", "travel_mins": 24},
+    {"from_location": "Bangalore Palace", "to_location": "Central Silk Archive Vault", "travel_mins": 14}
+  ]
+}
